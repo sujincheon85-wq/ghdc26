@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>수학여행 안내</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { margin:0; font-family:ui-sans-serif,system-ui,sans-serif; }
+    .tab-btn{ border-bottom:2px solid transparent; padding:8px; }
+    .tab-btn.active{ border-color:#111827; color:#111827; font-weight:600; }
+    .panel{ display:none; padding:16px; }
+    .panel.active{ display:block; }
+    .card{ border:1px solid #e5e7eb; border-radius:1rem; padding:1rem; margin-bottom:1rem; }
+    .kv{ display:grid; grid-template-columns: 80px 1fr; gap:4px 8px; margin-bottom:4px; }
+    .kv .k{ color:#6b7280; }
+    .name-chip{ display:inline-block; margin:2px; padding:2px 6px; background:#f3f4f6; border-radius:9999px; }
+  </style>
+</head>
+<body>
+  <header>
+    <button class="tab-btn active" data-target="#schedule">일정</button>
+    <button class="tab-btn" data-target="#rooms">방 배정</button>
+    <button class="tab-btn" data-target="#bus">버스</button>
+    <button class="tab-btn" data-target="#search">내 정보</button>
+  </header>
+
+  <!-- 일정 -->
+  <section id="schedule" class="panel active">
+    <div id="schedule-subnav"></div>
+    <div id="schedule-subnav-2"></div>
+    <div id="schedule-content"></div>
+  </section>
+
+  <!-- 방 배정 -->
+  <section id="rooms" class="panel">
+    <div id="rooms-subnav"></div>
+    <div id="rooms-content"></div>
+  </section>
+  <!-- 버스 -->
+  <section id="bus" class="panel">
+    <div id="bus-subnav"></div>
+    <div id="bus-subnav-2"></div>
+    <div id="bus-subnav-3"></div>
+    <div id="bus-content"></div>
+  </section>
+
+  <!-- 내 정보 -->
+  <section id="search" class="panel">
+    <div class="card">
+      <h2 class="font-semibold mb-2">내 정보 찾기</h2>
+      <input id="qName" type="text" placeholder="이름 입력" class="border px-2 py-1 mr-2" />
+      <button id="btnFind" class="border px-3 py-1">찾기</button>
+      <div id="result" class="mt-3"></div>
+    </div>
+  </section>
+
+  <script>
+  // ======================= 일정 데이터 =======================
+  const SCHEDULE_DATA = [
+    {
+      day:'D1', title:'1일차',
+      items:[
+        {time:'09:30', text:'학교 집결'},
+        {time:'10:30', text:'학교 출발'},
+        {time:'11:00', text:'김해공항 도착'},
+        {time:'12:15', text:'비행기 출발'},
+        {time:'13:20', text:'제주공항 도착'},
+        {time:'14:30', text:'중식 (이레한정식)'},
+        {time:'15:40', text:'이호테우해변'},
+        {time:'17:00', text:'헬로키티 아일랜드'},
+        {time:'19:00', text:'숙소 도착'}
+      ]
+    },
+    {
+      day:'D2', title:'2일차',
+      items:[
+        {time:'08:00', text:'숙소 출발'},
+        {time:'09:30', text:'성산일출봉'},
+        {time:'11:20', text:'아쿠아플라넷'},
+        {time:'13:30', text:'중식 (아쿠아테라스)'},
+        {time:'15:10', text:'에코랜드'},
+        {time:'18:40', text:'숙소 도착'}
+      ]
+    }
+  ];
+    {
+      day:'D3', title:'3일차',
+      themes:{
+        heal:[
+          {time:'08:30', text:'숙소 출발'},
+          {time:'09:30', text:'휴애리 자연생활공원'},
+          {time:'12:00', text:'중식 (흑돼지 정식)'},
+          {time:'14:00', text:'섭지코지 산책'},
+          {time:'17:00', text:'숙소 복귀'}
+        ],
+        actA:[
+          {time:'08:30', text:'숙소 출발'},
+          {time:'09:00', text:'카약 체험'},
+          {time:'12:00', text:'중식 (갈치조림)'},
+          {time:'14:30', text:'승마 체험'},
+          {time:'17:30', text:'숙소 복귀'}
+        ],
+        actB:[
+          {time:'08:30', text:'숙소 출발'},
+          {time:'09:30', text:'윈드카트 1947'},
+          {time:'12:00', text:'중식 (전복돌솥밥)'},
+          {time:'14:00', text:'박물관 투어'},
+          {time:'17:00', text:'숙소 복귀'}
+        ]
+      }
+    },
+    {
+      day:'D4', title:'4일차',
+      jins:{
+        jin1:[
+          {time:'08:00', text:'숙소 출발'},
+          {time:'09:00', text:'동문시장'},
+          {time:'12:00', text:'중식 후 공항 이동'},
+          {time:'14:30', text:'비행기 출발'},
+          {time:'15:40', text:'김해공항 도착'}
+        ],
+        jin2:[
+          {time:'08:30', text:'숙소 출발'},
+          {time:'10:00', text:'제주 워터월드'},
+          {time:'12:30', text:'중식 후 공항 이동'},
+          {time:'15:20', text:'비행기 출발'},
+          {time:'16:30', text:'김해공항 도착'}
+        ]
+      }
+    }
+  ];
+
+  // ======================= 방 배정 데이터 =======================
+  const ROOMS_DATA = [
+    {
+      classId: "2-1",
+      className: "2-1반",
+      teacher: "이은주",
+      rooms: [
+        { room:"601", gender:"F", teacher:"이은주", names:[{name:"김민지",leader:true},{name:"노채원"}] },
+        { room:"620", gender:"F", teacher:"이은주", names:[{name:"김가은"},{name:"김지민",leader:true},{name:"선희주"},{name:"이주영"}] },
+        { room:"621", gender:"F", teacher:"이은주", names:[{name:"송시연"},{name:"신가연",leader:true},{name:"이아현"},{name:"이다은"}] }
+      ]
+    },
+    {
+      classId: "2-2",
+      className: "2-2반",
+      teacher: "김지훈",
+      rooms: [
+        { room:"701", gender:"M", teacher:"김지훈", names:[{name:"박서윤",leader:true},{name:"박성빈"}] },
+        { room:"720", gender:"M", teacher:"김지훈", names:[{name:"이현준"},{name:"이민호",leader:true},{name:"유건우"}] }
+      ]
+    }
+  ];
+
+  // ======================= 버스 배정 데이터 (출발편) =======================
+  const BUS_ROSTER = {
+    to_airport: {
+      bus1: {
+        teachers:["안병갑","권대혁"],
+        students:[
+          "1반 김민지","1반 김지민","1반 노채원",
+          "2반 박서윤","2반 박성빈","2반 이현준","2반 이민호"
+        ]
+      },
+      bus2: {
+        teachers:["김교사"],
+        students:[
+          "3반 김남균","3반 정예서","3반 박서윤",
+          "4반 김하윤","4반 조예담","4반 전세연"
+        ]
+      },
+      bus3: {
+        teachers:["강영현"],
+        students:[
+          "5반 강주현","5반 박소현","5반 박재이",
+          "5반 박지민","5반 백지혜","5반 송해나","5반 허서연"
+        ]
+      }
+    },
+      bus4: {
+        teachers:["이선생"],
+        students:[
+          "6반 김동하","6반 정선민","6반 김민서","6반 손유리",
+          "7반 신지웅","7반 김원영","7반 김리원"
+        ]
+      }
+    },
+
+    // ======================= 제주 1,2,4일차 =======================
+    jeju_124: {
+      bus1:{ teachers:["홍길동"], students:["1반 홍길동","1반 김하진","1반 김병영"] },
+      bus2:{ teachers:["김교사"], students:["2반 김지윤","2반 김지승","2반 박수연"] }
+    },
+
+    // ======================= 제주 3일차 (테마별) =======================
+    jeju_theme_d3: {
+      heal:{
+        bus1:{ teachers:["정교사"], students:["3반 학생1","3반 학생2"] },
+        bus2:{ teachers:["박교사"], students:["3반 학생3","3반 학생4"] }
+      },
+      actA:{
+        bus1:{ teachers:["최교사"], students:["4반 학생1","4반 학생2"] },
+        bus2:{ teachers:["이교사"], students:["4반 학생3","4반 학생4"] }
+      },
+      actB:{
+        bus1:{ teachers:["강교사"], students:["5반 학생1","5반 학생2"] },
+        bus2:{ teachers:["유교사"], students:["5반 학생3","5반 학생4"] }
+      }
+    }
+  };
+
+  // ======================= 버스 서브탭 매핑 =======================
+  const BUS_CAT_TABS = [
+    {key:'to_airport', label:'출발편'},
+    {key:'jeju_124', label:'제주 1·2·4일차'},
+    {key:'jeju_theme_d3', label:'제주 3일차'}
+  ];
+
+  const BUS_L2_MAP = {
+    to_airport: [
+      {key:'bus1', label:'1호차'},
+      {key:'bus2', label:'2호차'},
+      {key:'bus3', label:'3호차'},
+      {key:'bus4', label:'4호차'}
+    ],
+    jeju_124: [
+      {key:'bus1', label:'1호차'},
+      {key:'bus2', label:'2호차'}
+    ],
+    jeju_theme_d3: [
+      {key:'heal', label:'힐링'},
+      {key:'actA', label:'액티비티 A'},
+      {key:'actB', label:'액티비티 B'}
+    ]
+  };
+
+  const BUS_L3_MAP = {
+    heal:[
+      {key:'bus1', label:'1호차'},
+      {key:'bus2', label:'2호차'}
+    ],
+    actA:[
+      {key:'bus1', label:'1호차'},
+      {key:'bus2', label:'2호차'}
+    ],
+    actB:[
+      {key:'bus1', label:'1호차'},
+      {key:'bus2', label:'2호차'}
+    ]
+  };
+  // ======================= DOM 유틸 =======================
+  function el(tag, attrs={}, ...children){
+    const $e = document.createElement(tag);
+    for (const [k,v] of Object.entries(attrs||{})){
+      if (k === 'class') $e.className = v || '';
+      else if (k.startsWith('on') && typeof v === 'function') $e.addEventListener(k.slice(2), v);
+      else $e.setAttribute(k, v);
+    }
+    const flat = [];
+    (function walk(arr){
+      for (const c of arr){
+        if (c == null || c === false) continue;
+        if (Array.isArray(c)) walk(c);
+        else if (c instanceof Node) flat.push(c);
+        else flat.push(document.createTextNode(String(c)));
+      }
+    })(children);
+    flat.forEach(n=> $e.appendChild(n));
+    return $e;
+  }
+
+  function clear(n){ while(n && n.firstChild) n.removeChild(n.firstChild); }
+
+  function makeSubnav($wrapId, items, activeKey, onChange){
+    const wrap = document.getElementById($wrapId);
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    items.forEach(({key,label})=>{
+      const btn = el('button', {
+        type:'button',
+        class:`tab-btn py-1.5 px-3 rounded-md ${key===activeKey?'active':''}`
+      }, label);
+      btn.addEventListener('click', ()=>{
+        wrap.querySelectorAll('.tab-btn').forEach(b=> b.classList.remove('active'));
+        btn.classList.add('active');
+        onChange(key);
+      });
+      wrap.appendChild(btn);
+    });
+  }
+
+  // ======================= 일정 UI =======================
+  const SCHEDULE_TABS = [
+    {key:'D1', label:'1일차'},
+    {key:'D2', label:'2일차'},
+    {key:'D3', label:'3일차'},
+    {key:'D4', label:'4일차'},
+  ];
+  const SCHEDULE_TABS_L2 = {
+    D3: [ {key:'heal', label:'힐링'}, {key:'actA', label:'액티비티 A'}, {key:'actB', label:'액티비티 B'} ],
+    D4: [ {key:'jin1', label:'1진'}, {key:'jin2', label:'2진'} ]
+  };
+
+  function renderScheduleContent(dayKey, subKey){
+    const content = document.getElementById('schedule-content');
+    content.innerHTML = '';
+    const day = SCHEDULE_DATA.find(d=> d.day===dayKey);
+    if(!day){
+      content.appendChild(el('p',{class:'text-sm text-gray-500'},'해당 일자 데이터가 없습니다.'));
+      return;
+    }
+    let items = day.items || [];
+    let subtitle = '';
+    if(dayKey==='D3' && day.themes){
+      const map = day.themes || {};
+      const key = subKey && map[subKey] ? subKey : Object.keys(map)[0];
+      items = (map[key] || []);
+      subtitle = key==='heal' ? ' · 힐링' : key==='actA' ? ' · 액티비티 A' : key==='actB' ? ' · 액티비티 B' : '';
+    }
+    if(dayKey==='D4' && day.jins){
+      const map = day.jins || {};
+      const key = subKey && map[subKey] ? subKey : Object.keys(map)[0];
+      items = (map[key] || []);
+      subtitle = key==='jin1' ? ' · 1진' : key==='jin2' ? ' · 2진' : '';
+    }
+    if(!items.length){
+      content.appendChild(el('p',{class:'text-sm text-gray-500'},'등록된 일정이 없습니다.'));
+      return;
+    }
+    const list = el('ul',{class:'list-disc pl-5 space-y-1 text-gray-700 text-sm'},
+      items.map(it=> el('li',{},it))
+    );
+    content.appendChild(list);
+  }
+
+  function renderScheduleUI(){
+    let active = 'D1';
+    let subActive = null;
+    makeSubnav('schedule-subnav', SCHEDULE_TABS, active, (k)=>{
+      active=k;
+      if(SCHEDULE_TABS_L2[active]){
+        makeSubnav('schedule-subnav-2', SCHEDULE_TABS_L2[active], subActive, (sk)=>{ subActive=sk; renderScheduleContent(active, subActive); });
+        subActive = SCHEDULE_TABS_L2[active][0].key;
+        renderScheduleContent(active, subActive);
+      }else{
+        document.getElementById('schedule-subnav-2').innerHTML='';
+        renderScheduleContent(active);
+      }
+    });
+    renderScheduleContent(active);
+  }
+
+  // ======================= 버스 UI =======================
+  function renderBusList(roster){
+    const content = document.getElementById('bus-content');
+    content.innerHTML = '';
+    Object.entries(roster).forEach(([bus, data])=>{
+      const box = el('div',{class:'card mb-3'},[
+        el('h3',{class:'font-semibold mb-1'},bus),
+        el('p',{class:'text-sm text-gray-600 mb-1'},'인솔교사: '+(data.teachers||[]).join(', ')),
+        el('ul',{class:'list-disc pl-5 text-sm text-gray-700 space-y-1'},
+          (data.students||[]).map(s=> el('li',{},s))
+        )
+      ]);
+      content.appendChild(box);
+    });
+  }
+
+  function renderBusUI(){
+    let cat = 'to_airport';
+    let l2 = null;
+    let l3 = null;
+    const applyL3 = ()=>{
+      const l3tabs = (cat==='jeju_theme_d3' && BUS_L3_MAP[l2]) ? BUS_L3_MAP[l2] : [];
+      makeSubnav('bus-subnav-3', l3tabs, l3, (k)=>{ l3=k; const roster = BUS_ROSTER[cat]?.[l2] ? { [k]: BUS_ROSTER[cat][l2][k] } : {}; renderBusList(roster); });
+      if(l3tabs.length){ l3 = l3tabs[0].key; const roster = BUS_ROSTER[cat]?.[l2] ? { [l3]: BUS_ROSTER[cat][l2][l3] } : {}; renderBusList(roster); }
+      else { document.getElementById('bus-subnav-3').innerHTML=''; }
+    };
+    const applyL2 = ()=>{
+      const l2tabs = BUS_L2_MAP[cat] || [];
+      makeSubnav('bus-subnav-2', l2tabs, l2, (k)=>{
+        l2=k;
+        if(cat==='jeju_theme_d3'){ applyL3(); }
+        else {
+          document.getElementById('bus-subnav-3').innerHTML='';
+          const roster = BUS_ROSTER[cat] ? { [l2]: BUS_ROSTER[cat][l2] } : {};
+          renderBusList(roster);
+        }
+      });
+      if(l2tabs.length){ l2 = l2tabs[0].key; if(cat==='jeju_theme_d3'){ applyL3(); } else { const roster = BUS_ROSTER[cat] ? { [l2]: BUS_ROSTER[cat][l2] } : {}; renderBusList(roster); } }
+    };
+    makeSubnav('bus-subnav', BUS_CAT_TABS, cat, (k)=>{ cat=k; applyL2(); });
+    applyL2();
+  }
+
+  // ======================= 기타 리스트 =======================
+  const PACKING_LIST = ['학생증/신분증', '복용 중인 약', '충전기/보조배터리', '우산/우비', '운동화/여벌 옷', '세면도구'];
+  const DELIVERY_RULES = ['허가된 시간/장소에서만', '분리수거 준수', '22:00 이후 금지', '지도 교사 지침 준수'];
+
+  function renderLists(){
+    const pl = document.querySelector('#packing-list'); pl.innerHTML=''; PACKING_LIST.forEach(t=> pl.appendChild(el('li',{}, t)));
+    const dr = document.querySelector('#delivery-rules'); dr.innerHTML=''; DELIVERY_RULES.forEach(t=> dr.appendChild(el('li',{}, t)));
+  }
+
+  // ======================= 장소별 주의사항 =======================
+  const NOTES_TABS = [
+    {key:'dongmun', label:'동문시장'},
+    {key:'windkart', label:'윈드카트1947'},
+    {key:'waterworld', label:'제주 워터월드'},
+    {key:'woljung-kayak', label:'월정리 카약'},
+    {key:'safety', label:'안전사고 예방'},
+  ];
+  const PLACE_NOTES = {
+    'dongmun': ['혼잡 시간대 지갑/휴대폰 등 소지품 주의', '시식/구매 시 대기 줄 질서 유지', '노점 차량 이동로 방해 금지'],
+    'windkart': ['탑승 전 안전 수칙 숙지(브리핑 필수)', '헬멧/보호장비 착용', '우천·강풍 시 진행 여부 확인'],
+    'waterworld': ['수영장 내 뛰지 않기', '튜브/장비 사용 규정 준수', '탈의실/샤워실 휴대품 관리'],
+    'woljung-kayak': ['구명조끼 반드시 착용', '파도/바람 세기 확인 후 탑승', '사진 촬영 시 균형 주의'],
+    'safety': ['안전보다 우선하는 일정은 없음', '혼자 이동 금지, 2인 이상 동행', '비상연락은 인솔 교사에게 즉시 보고']
+  };
+
+  function renderNotesContent(key){
+    const content = document.getElementById('notes-content');
+    content.innerHTML = '';
+    const items = PLACE_NOTES[key] || [];
+    const card = el('div',{class:'card'},[
+      el('ul',{class:'list-disc pl-5 text-sm text-gray-700 space-y-1'}, items.map(x=> el('li',{}, x)))
+    ]);
+    content.appendChild(card);
+  }
+
+  function renderNotesUI(){
+    let active = NOTES_TABS[0].key;
+    makeSubnav('notes-subnav', NOTES_TABS, active, (k)=>{ active=k; renderNotesContent(active); });
+    renderNotesContent(active);
+  }
+
+  // ======================= 초기화 =======================
+  function init(){
+    setupTabs();
+    renderScheduleUI();
+    renderRoomsUI();
+    renderBusUI();
+    renderLists();
+    renderNotesUI();
+    document.getElementById('btnFind').addEventListener('click', ()=>{
+      const q = document.getElementById('qName').value;
+      const res = findMyInfo(q);
+      renderMyInfo(res);
+    });
+    document.getElementById('qName').addEventListener('keydown', (e)=>{
+      if(e.key==='Enter') document.getElementById('btnFind').click();
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
